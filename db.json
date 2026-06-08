@@ -89,6 +89,33 @@
       "tier": "gold",
       "totalSpend": 1100000,
       "active": true
+    },
+    {
+      "id": "c011",
+      "name": "Kemi Adeola",
+      "email": "kemi@adeola.ng",
+      "phone": "+2348011223344",
+      "tier": "silver",
+      "active": true,
+      "totalSpend": 0
+    },
+    {
+      "id": "c012",
+      "name": "Yemi Ola",
+      "email": "yemi@ola.ng",
+      "phone": "+2348011433344",
+      "tier": "gold",
+      "active": true,
+      "totalSpend": 0
+    },
+    {
+      "id": "c013",
+      "name": "Kate Mike",
+      "email": "kate@mike.ng",
+      "phone": "+2348013433344",
+      "tier": "gold",
+      "active": "false",
+      "totalSpend": 0
     }
   ]
 }

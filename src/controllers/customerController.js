@@ -1,5 +1,7 @@
-const { readDB } = require("../utils/db");
+const { readDB, writeDB } = require("../utils/db");
 const sendJSON = require("../utils/sendJSON");
+const readBody = require("../utils/readBody");
+const generateCustomerId = require("../helpers/generateCustomerId");
 
 function getCustomers(req, res) {
   const db = readDB();
@@ -44,4 +46,120 @@ function getCustomers(req, res) {
   });
 }
 
-module.exports = { getCustomers };
+function getCustomerById(req, res, id) {
+  const db = readDB();
+
+  const customer = db.customers.find((customer) => customer.id === id);
+
+  if (!customer) {
+    return sendJSON(res, 404, {
+      error: "Customer not found",
+    });
+  }
+
+  return sendJSON(res, 200, customer);
+}
+
+async function createCustomer(req, res) {
+  const contentType = req.headers["content-type"];
+
+  if (!contentType?.includes("application/json")) {
+    return sendJSON(res, 415, {
+      error: "Unsupported Media Type",
+    });
+  }
+
+  const body = await readBody(req);
+
+  const { name, email, phone, tier } = body;
+
+  if (!name || !email || !phone || !tier) {
+    return sendJSON(res, 400, {
+      error: "All required fields must be provided",
+    });
+  }
+
+  const validTiers = ["gold", "silver", "bronze"];
+
+  if (!validTiers.includes(tier)) {
+    return sendJSON(res, 422, {
+      error: "Invalid tier",
+    });
+  }
+
+  const db = readDB();
+
+  const newCustomer = {
+    id: generateCustomerId(db.customers),
+    name,
+    email,
+    phone,
+    tier,
+    active: body.active ?? true,
+    totalSpend: body.totalSpend ?? 0,
+  };
+
+  db.customers.push(newCustomer);
+
+  writeDB(db);
+
+  return sendJSON(res, 201, newCustomer);
+}
+
+async function updateCustomer(req, res, id) {
+  const contentType = req.headers["content-type"];
+
+  if (!contentType?.includes("application/json")) {
+    return sendJSON(res, 415, {
+      error: "Unsupported Media Type",
+    });
+  }
+
+  const body = await readBody(req);
+
+  if ("id" in body) {
+    return sendJSON(res, 400, {
+      error: "Customer id cannot be changed",
+    });
+  }
+
+  if (body.tier) {
+    const validTiers = ["gold", "silver", "bronze"];
+
+    if (!validTiers.includes(body.tier)) {
+      return sendJSON(res, 422, {
+        error: "Invalid tier",
+      });
+    }
+  }
+
+  const db = readDB();
+
+  const customerIndex = db.customers.findIndex(
+    (customer) => customer.id === id,
+  );
+
+  if (customerIndex === -1) {
+    return sendJSON(res, 404, {
+      error: "Customer not found",
+    });
+  }
+
+  const updatedCustomer = {
+    ...db.customers[customerIndex],
+    ...body,
+  };
+
+  db.customers[customerIndex] = updatedCustomer;
+
+  writeDB(db);
+
+  return sendJSON(res, 200, updatedCustomer);
+}
+
+module.exports = {
+  getCustomers,
+  getCustomerById,
+  createCustomer,
+  updateCustomer,
+};
